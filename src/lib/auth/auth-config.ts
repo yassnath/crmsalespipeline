@@ -26,33 +26,38 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" }
       },
       async authorize(rawCredentials, req) {
-        const parsed = credentialsSchema.safeParse(rawCredentials);
-        if (!parsed.success) {
+        try {
+          const parsed = credentialsSchema.safeParse(rawCredentials);
+          if (!parsed.success) {
+            return null;
+          }
+
+          const ip = req?.headers?.["x-forwarded-for"] ?? "unknown";
+          assertWithinRateLimit(`${parsed.data.email}:${ip}`);
+
+          const user = await prisma.user.findUnique({
+            where: { email: parsed.data.email.toLowerCase() }
+          });
+
+          if (!user) {
+            return null;
+          }
+
+          const isValid = await compare(parsed.data.password, user.passwordHash);
+          if (!isValid) {
+            return null;
+          }
+
+          return {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            role: user.role
+          };
+        } catch (error) {
+          console.error("Credentials authorize error", error);
           return null;
         }
-
-        const ip = req?.headers?.["x-forwarded-for"] ?? "unknown";
-        assertWithinRateLimit(`${parsed.data.email}:${ip}`);
-
-        const user = await prisma.user.findUnique({
-          where: { email: parsed.data.email.toLowerCase() }
-        });
-
-        if (!user) {
-          return null;
-        }
-
-        const isValid = await compare(parsed.data.password, user.passwordHash);
-        if (!isValid) {
-          return null;
-        }
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: user.role
-        };
       }
     })
   ],

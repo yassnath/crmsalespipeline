@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   },
   description: "Modern CRM for leads, deals, tasks, and quotes.",
   icons: {
-    icon: "/brand/logo.png",
+    icon: ["/favicon.ico", "/brand/logo.png"],
     apple: "/brand/logo.png"
   }
 };
