@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:16
+    container_name: solvix-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: solvix
+      POSTGRES_PASSWORD: solvix
+      POSTGRES_DB: solvixcrm
+    volumes:
+      - solvix_db_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  app:
+    build: .
+    container_name: solvix-app
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql://solvix:solvix@db:5432/solvixcrm?schema=public
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: change-this-secret
+    ports:
+      - "3000:3000"
+
+volumes:
+  solvix_db_data:

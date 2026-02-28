@@ -1,0 +1,304 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  SALES
+  VIEWER
+}
+
+enum LeadSource {
+  WEBSITE
+  WHATSAPP
+  INSTAGRAM
+  FACEBOOK
+  REFERRAL
+  EVENT
+  COLD_OUTREACH
+  OTHER
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  UNQUALIFIED
+  CONVERTED
+}
+
+enum DealStage {
+  NEW
+  QUALIFIED
+  PROPOSAL
+  NEGOTIATION
+  WON
+  LOST
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum TaskType {
+  CALL
+  FOLLOW_UP
+  EMAIL
+  MEETING
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+}
+
+model User {
+  id           String     @id @default(cuid())
+  role         Role       @default(SALES)
+  name         String
+  email        String     @unique
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  leads        Lead[]     @relation("LeadOwner")
+  deals        Deal[]     @relation("DealOwner")
+  tasksOwned   Task[]     @relation("TaskOwner")
+  tasksAssigned Task[]    @relation("TaskAssignee")
+  quotesCreated Quote[]   @relation("QuoteCreatedBy")
+  auditLogs    AuditLog[] @relation("AuditActor")
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  actorId      String
+  action       String
+  entityType   String
+  entityId     String
+  metadataJson Json?
+  createdAt    DateTime @default(now())
+  actor        User     @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+}
+
+model Lead {
+  id             String         @id @default(cuid())
+  name           String
+  phone          String
+  email          String?
+  source         LeadSource
+  status         LeadStatus     @default(NEW)
+  ownerId        String
+  notes          String?
+  nextFollowUpAt DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  owner          User           @relation("LeadOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  leadNotes      LeadNote[]
+  activities     LeadActivity[]
+  tasks          Task[]
+  deal           Deal?          @relation(fields: [dealId], references: [id])
+  dealId         String?        @unique
+  tags           LeadTag[]
+
+  @@index([ownerId])
+  @@index([status, source])
+  @@index([nextFollowUpAt])
+}
+
+model LeadNote {
+  id        String   @id @default(cuid())
+  leadId    String
+  authorId  String
+  content   String
+  createdAt DateTime @default(now())
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+}
+
+model LeadActivity {
+  id        String   @id @default(cuid())
+  leadId    String
+  actorId   String
+  type      String
+  message   String
+  createdAt DateTime @default(now())
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  name      String
+  industry  String?
+  address   String?
+  website   String?
+  size      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  people    Person[]
+  deals     Deal[]
+
+  @@index([name])
+}
+
+model Person {
+  id        String   @id @default(cuid())
+  companyId String
+  name      String
+  role      String?
+  phone     String?
+  email     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  deals     Deal[]
+  tasks     Task[]
+
+  @@index([companyId])
+  @@index([name])
+}
+
+model Deal {
+  id                String         @id @default(cuid())
+  title             String
+  value             Decimal        @db.Decimal(18, 2)
+  probability       Int            @default(10)
+  expectedCloseDate DateTime
+  stage             DealStage      @default(NEW)
+  ownerId           String
+  companyId         String?
+  personId          String?
+  source            LeadSource     @default(OTHER)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  owner             User           @relation("DealOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  company           Company?       @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  person            Person?        @relation(fields: [personId], references: [id], onDelete: SetNull)
+  lead              Lead?
+  activities        DealActivity[]
+  tasks             Task[]
+  quotes            Quote[]
+  tags              DealTag[]
+
+  @@index([ownerId, stage])
+  @@index([companyId])
+}
+
+model DealActivity {
+  id        String   @id @default(cuid())
+  dealId    String
+  actorId   String
+  type      String
+  message   String
+  createdAt DateTime @default(now())
+  deal      Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([dealId, createdAt])
+}
+
+model Task {
+  id         String    @id @default(cuid())
+  title      String
+  dueAt      DateTime
+  priority   Priority  @default(MEDIUM)
+  type       TaskType
+  completedAt DateTime?
+  ownerId    String
+  assigneeId String?
+  leadId     String?
+  dealId     String?
+  personId   String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  owner      User      @relation("TaskOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  assignee   User?     @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  lead       Lead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  deal       Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  person     Person?   @relation(fields: [personId], references: [id], onDelete: SetNull)
+
+  @@index([dueAt, completedAt])
+  @@index([ownerId])
+  @@index([assigneeId])
+}
+
+model Quote {
+  id            String      @id @default(cuid())
+  dealId        String
+  quoteNumber   String      @unique
+  status        QuoteStatus @default(DRAFT)
+  subtotal      Decimal     @db.Decimal(18, 2)
+  discount      Decimal     @db.Decimal(18, 2)
+  tax           Decimal     @db.Decimal(18, 2)
+  total         Decimal     @db.Decimal(18, 2)
+  notes         String?
+  createdById   String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  deal          Deal        @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  createdBy     User        @relation("QuoteCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  items         QuoteItem[]
+  tokens        PublicToken[]
+
+  @@index([dealId, status])
+}
+
+model QuoteItem {
+  id          String  @id @default(cuid())
+  quoteId     String
+  description String
+  quantity    Decimal @db.Decimal(18, 2)
+  unitPrice   Decimal @db.Decimal(18, 2)
+  total       Decimal @db.Decimal(18, 2)
+  quote       Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+}
+
+model Tag {
+  id         String    @id @default(cuid())
+  name       String    @unique
+  createdAt  DateTime  @default(now())
+  leadTags   LeadTag[]
+  dealTags   DealTag[]
+}
+
+model LeadTag {
+  leadId String
+  tagId  String
+  lead   Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  tag    Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([leadId, tagId])
+}
+
+model DealTag {
+  dealId String
+  tagId  String
+  deal   Deal @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  tag    Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([dealId, tagId])
+}
+
+model PublicToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  quoteId   String
+  expiresAt DateTime?
+  createdAt DateTime @default(now())
+  quote     Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@index([quoteId])
+}

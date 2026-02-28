@@ -1,0 +1,81 @@
+@import "@fontsource-variable/manrope";
+@import "@fontsource/space-grotesk/300.css";
+@import "@fontsource/space-grotesk/400.css";
+@import "@fontsource/space-grotesk/500.css";
+@import "@fontsource/space-grotesk/700.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 213 31% 98%;
+    --foreground: 224 37% 13%;
+    --card: 0 0% 100%;
+    --card-foreground: 224 37% 13%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 224 37% 13%;
+    --primary: 196 92% 47%;
+    --primary-foreground: 202 100% 96%;
+    --secondary: 214 36% 93%;
+    --secondary-foreground: 224 37% 20%;
+    --muted: 214 36% 95%;
+    --muted-foreground: 217 13% 47%;
+    --accent: 196 72% 91%;
+    --accent-foreground: 224 37% 14%;
+    --destructive: 0 74% 52%;
+    --destructive-foreground: 210 40% 98%;
+    --success: 152 61% 42%;
+    --success-foreground: 150 40% 97%;
+    --border: 214 26% 88%;
+    --input: 214 26% 88%;
+    --ring: 196 92% 47%;
+    --radius: 1rem;
+  }
+
+  .dark {
+    --background: 225 26% 10%;
+    --foreground: 210 40% 96%;
+    --card: 224 26% 14%;
+    --card-foreground: 210 40% 96%;
+    --popover: 224 26% 14%;
+    --popover-foreground: 210 40% 96%;
+    --primary: 192 96% 58%;
+    --primary-foreground: 224 30% 11%;
+    --secondary: 225 20% 18%;
+    --secondary-foreground: 210 40% 93%;
+    --muted: 225 20% 18%;
+    --muted-foreground: 215 20% 72%;
+    --accent: 224 20% 22%;
+    --accent-foreground: 210 40% 96%;
+    --destructive: 0 62% 45%;
+    --destructive-foreground: 210 40% 96%;
+    --success: 152 61% 45%;
+    --success-foreground: 150 40% 97%;
+    --border: 225 20% 22%;
+    --input: 225 20% 22%;
+    --ring: 192 96% 58%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    background-image:
+      radial-gradient(circle at 15% 0%, hsl(var(--primary) / 0.14), transparent 40%),
+      radial-gradient(circle at 100% 0%, hsl(var(--primary) / 0.12), transparent 45%);
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply border border-white/10 bg-white/85 shadow-soft backdrop-blur dark:bg-card/80;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+}
